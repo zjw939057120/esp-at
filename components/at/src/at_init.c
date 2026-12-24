@@ -143,6 +143,11 @@ __attribute__((weak)) void esp_at_ready_before(void)
 #endif
 }
 
+__attribute__((weak)) void esp_at_ready_after(void)
+{
+
+}
+
 static esp_err_t at_module_config_init(void)
 {
     char buffer[AT_BUFFER_ON_STACK_SIZE] = {0};
