@@ -4,7 +4,7 @@
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width,initial-scale=1.0">
 		<title>
-			YK-KD
+			设备管理
 		</title>
 		<link rel="icon" href="data:image/ico;base64,aWNv">
 		<style>
@@ -297,8 +297,11 @@ function getPrompt(e) {
 	return constPromptInfo[e][curLangeage]
 }
 
+var protocol = window.location.protocol; 
+var host = protocol == 'file:' ?  "http://192.168.2.172" : '';
+
 function getData() {
-	Ajax.get("/getstainfo", function(e) {
+	Ajax.get(host + "/getstainfo", function(e) {
 		e = JSON.parse(e), console.log(e);
 		try {
 			document.getElementById("sta-mac-desc").innerText = e.sta_mac || "";
@@ -309,7 +312,7 @@ function getData() {
 
 function getStatus() {
 	if (timeoutNum > 40) return hideLoading("msg-load"), showMessage(getPrompt("connectTimeout"), 2e3), !1;
-	timeoutNum++, Ajax.get("/getstainfo", function(e) {
+	timeoutNum++, Ajax.get(host + "/getstainfo", function(e) {
 		e = JSON.parse(e), console.log(e), document.getElementById("message").value = e.message, 1 == e.state ? getResult() : 0 == e.state ? setTimeout(function() {
 			getStatus()
 		}, 1e3) : (hideLoading("msg-load"), showMessage(getPrompt("connectFailed"), 2e3))
@@ -317,7 +320,7 @@ function getStatus() {
 }
 
 function getResult() {
-	Ajax.post("/getresult", "received=1", function(e) {
+	Ajax.post(host + "/getresult", "received=1", function(e) {
 		isSend = !1, hideLoading("msg-load"), showTimeout()
 	})
 }
@@ -335,7 +338,7 @@ function postData() {
 		password_len: t.length || 0,
 		password: t
 	};
-	Ajax.post("/setstainfo", JSON.stringify(i), function(e) {
+	Ajax.post(host + "/setstainfo", JSON.stringify(i), function(e) {
 		e = JSON.parse(e), isSend = !0, console.log(e), 0 == e.state ? setTimeout(function() {
 			getStatus()
 		}, 1e3) : (hideLoading("msg-load"), showMessage(getPrompt("connectFailed"), 2e3))
@@ -396,7 +399,7 @@ loadLanguage(), window.onbeforeunload = function(e) {
 var isMobile = (window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth || 768) <= 768;
 
 function getaprecord() {
-	showLoading(), console.log("getaprecord"), Ajax.get("/getaprecord", function(e) {
+	showLoading(), console.log("getaprecord"), Ajax.get(host + "/getaprecord", function(e) {
 		e = JSON.parse(e), console.log(e);
 		try {
 			0 == e.state ? (initWifiList(wifiList = e.aplist, null, "wifi-list-wrap", "ssid", "ssid-wrap"), hideLoading("msg-load")) : showMessage(getPrompt("getWifiFailed"), 2e3)
@@ -476,7 +479,7 @@ function fileChange(e) {
 }
 
 function getotainfo() {
-	showLoading(), Ajax.get("/getotainfo", function(e) {
+	showLoading(), Ajax.get(host + "/getotainfo", function(e) {
 		e = JSON.parse(e);
 		try {
 			if (0 == e.state) {
@@ -499,7 +502,7 @@ function postOta() {
 	var e = document.getElementById("partition").value;
 	if (e) {
 		var t = document.getElementById("file-info").files;
-		t && t.length > 0 ? (t = t[0], Ajax.postFile("/setotadata", t, function(e) {
+		t && t.length > 0 ? (t = t[0], Ajax.postFile(host + "/setotadata", t, function(e) {
 			e = JSON.parse(e), hideLoading("msg-load"), 0 == e.state ? showConfirm(getPrompt("prompt"), getPrompt("otaSuc"), getPrompt("confirm")) : showConfirm(getPrompt("prompt"), getPrompt("otaFailed"), getPrompt("confirm"))
 		}, e || "")) : showMessage(getPrompt("selectFile"), 2e3)
 	} else showMessage(getPrompt("enterPartition"), 2e3)

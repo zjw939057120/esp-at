@@ -683,12 +683,19 @@ static int at_web_find_arg(char *line, char *arg, char *buff, int buffLen)
     return -1; // not found
 }
 
+static void httpd_resp_enable_cors(httpd_req_t *req) {
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Methods", "*");
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Headers", "*");
+}
+
 // AT web can use fatfs to storge html or use embeded file to storge html.
 // If use fatfs,we should enable AT FS Command support.
 #ifdef CONFIG_AT_WEB_USE_FATFS
 /* Send HTTP response with the contents of the requested file */
 static esp_err_t web_common_get_handler(httpd_req_t *req)
 {
+    httpd_resp_enable_cors(req);
     char filepath[ESP_AT_WEB_FILE_PATH_MAX];
     esp_err_t err = ESP_FAIL;
     web_server_context_t *s_web_context = (web_server_context_t*) req->user_ctx;
@@ -1177,6 +1184,7 @@ static esp_err_t at_get_wifi_info_from_json_str(char *buffer, wifi_sta_connect_c
 
 static esp_err_t config_wifi_post_handler(httpd_req_t *req)
 {
+    httpd_resp_enable_cors(req);
     char *buf = ((web_server_context_t*)(req->user_ctx))->scratch;
     wifi_sta_connect_config_t wifi_config = {0};
     int str_len = 0;
@@ -1259,6 +1267,7 @@ error_handle:
 /* Simple handler for WiFi_info_get handler */
 static esp_err_t config_wifi_get_handler(httpd_req_t *req)
 {
+    httpd_resp_enable_cors(req);
     wifi_sta_connect_config_t *connect_config = at_web_get_sta_connect_config();
     wifi_sta_connection_info_t *connection_info = at_web_get_sta_connection_info();
     char temp_str[32] = {0};
@@ -1336,6 +1345,7 @@ static esp_err_t config_wifi_get_handler(httpd_req_t *req)
 
 static esp_err_t at_web_version_get_handler(httpd_req_t *req)
 {
+    httpd_resp_enable_cors(req);
     httpd_resp_set_type(req, "application/json");
     char *temp_json_str = ((web_server_context_t*)(req->user_ctx))->scratch;
     sprintf(temp_json_str, "{\"version\":\"%s\"}", ESP_AT_WEB_VERSION);
@@ -1348,6 +1358,7 @@ static esp_err_t at_web_version_get_handler(httpd_req_t *req)
 
 static esp_err_t accept_wifi_result_post_handler(httpd_req_t *req)
 {
+    httpd_resp_enable_cors(req);
     char *buf = ((web_server_context_t*)(req->user_ctx))->scratch;
     int32_t received_flag;
     char temp[4] = {0};
@@ -1403,6 +1414,7 @@ error_handle:
 
 static esp_err_t ap_record_get_handler(httpd_req_t *req)
 {
+    httpd_resp_enable_cors(req);
     uint16_t ap_number = ESP_AT_WEB_AP_SCAN_NUM_DEFAULT;
     int loop = 0;
     int32_t json_len = 0;
@@ -1644,6 +1656,7 @@ static esp_err_t at_customize_partition_upgrade(httpd_req_t *req, const char* pa
 extern const esp_partition_t *esp_at_custom_partition_find_next(const esp_partition_t *start_from);
 static esp_err_t ota_info_get_handler(httpd_req_t *req)
 {
+    httpd_resp_enable_cors(req);
     uint32_t version_uint32 =  esp_at_get_version();
     int32_t json_len = 0;
     uint8_t version[4] = {0};
@@ -1697,6 +1710,7 @@ static esp_err_t ota_info_get_handler(httpd_req_t *req)
 
 static esp_err_t ota_data_post_handler(httpd_req_t *req)
 {
+    httpd_resp_enable_cors(req);
     char* obj_name = NULL;
     size_t obj_len = 0;
     esp_err_t err = ESP_OK;
@@ -1734,6 +1748,7 @@ static esp_err_t ota_data_post_handler(httpd_req_t *req)
 /* http 404/414 error handler that redirect all requests to the root page */
 static esp_err_t http_common_error_handler(httpd_req_t *req, httpd_err_code_t err)
 {
+    httpd_resp_enable_cors(req);
     /* Set status */
     httpd_resp_set_status(req, "302 Temporary Redirect");
 
