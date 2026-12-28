@@ -1343,6 +1343,65 @@ static esp_err_t config_wifi_get_handler(httpd_req_t *req)
     return ESP_OK;
 }
 
+static esp_err_t config_network_get_handler(httpd_req_t *req)
+{
+    httpd_resp_enable_cors(req);
+    httpd_resp_set_type(req, HTTPD_TYPE_JSON);
+
+    char *temp_json_str = ((web_server_context_t*)(req->user_ctx))->scratch;
+    sprintf(temp_json_str, "{\"version\":\"%s\"}", ESP_AT_WEB_VERSION);
+    ESP_LOGD(TAG, "ready to send version: %s\n", temp_json_str);
+
+    httpd_resp_send(req, temp_json_str, (temp_json_str == NULL) ? 0 : strlen(temp_json_str));
+
+    return ESP_OK;
+}
+
+static esp_err_t config_network_post_handler(httpd_req_t *req)
+{
+    httpd_resp_enable_cors(req);
+    httpd_resp_set_type(req, HTTPD_TYPE_JSON);
+
+    char *buf = ((web_server_context_t*)(req->user_ctx))->scratch;
+    memset(buf, '\0', ESP_AT_WEB_SCRATCH_BUFSIZE * sizeof(char));
+    if (recv_post_data(req, buf) != ESP_OK) {
+            at_web_response_error(req, HTTPD_500);
+            ESP_LOGE(TAG, "recv post data error");
+            return ESP_FAIL;
+        }
+    char ip[16] = {0};
+    char gateway[16] = {0};
+    char subnet[16] = {0};
+    httpd_query_key_value(buf, "ip", ip, sizeof(ip));
+    httpd_query_key_value(buf, "gateway", gateway, sizeof(gateway));
+    httpd_query_key_value(buf, "subnet", subnet, sizeof(subnet));
+
+    char temp_json_str[ESP_AT_WEB_SCRATCH_BUFSIZE] = {0};
+    if (ip[0] == '\0') {
+        const char *msg = "ip is empty";
+        sprintf(temp_json_str, "{\"state\":1,\"msg\":\"%s\"}", msg);
+        ESP_LOGE(TAG, "%s", msg);
+    } else if (gateway[0] == '\0') {
+        const char *msg = "gateway is empty";
+        sprintf(temp_json_str, "{\"state\":1,\"msg\":\"%s\"}", msg);
+        ESP_LOGE(TAG, "%s", msg);
+    } else if (subnet[0] == '\0') {
+        const char *msg = "subnet is empty";
+        sprintf(temp_json_str, "{\"state\":1,\"msg\":\"%s\"}", msg);
+        ESP_LOGE(TAG, "%s", msg);
+    } else {
+        char static_ip_addr_request[128] = {0};
+        sprintf(static_ip_addr_request, "AT+CIPSTA=\"%s\",\"%s\",\"%s\"\r\n", ip, gateway, subnet);
+        at_exe_cmd(static_ip_addr_request, "OK",1000);
+        ESP_LOGE(TAG, "%s", static_ip_addr_request);
+
+        sprintf(temp_json_str, "{\"state\":0}");
+    }
+
+    httpd_resp_send(req, temp_json_str, strlen(temp_json_str));
+    return ESP_OK;
+}
+
 static esp_err_t at_web_version_get_handler(httpd_req_t *req)
 {
     httpd_resp_enable_cors(req);
@@ -1774,7 +1833,7 @@ static esp_err_t start_web_server(const char *base_path, uint16_t server_port)
     strlcpy(s_web_context->base_path, base_path, sizeof(s_web_context->base_path));
 
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-    config.max_uri_handlers = 8;
+    config.max_uri_handlers = 64;
     config.max_open_sockets = 7; // It cannot be less than 7.
     config.server_port = server_port;
 
@@ -1790,6 +1849,8 @@ static esp_err_t start_web_server(const char *base_path, uint16_t server_port)
         {"/getversion", HTTP_GET, at_web_version_get_handler, s_web_context},
         {"/getstainfo", HTTP_GET, config_wifi_get_handler, s_web_context},
         {"/setstainfo", HTTP_POST, config_wifi_post_handler, s_web_context},
+        {"/getnetwork", HTTP_GET, config_network_get_handler, s_web_context},
+        {"/setnetwork", HTTP_POST, config_network_post_handler, s_web_context},
         {"/getresult", HTTP_POST, accept_wifi_result_post_handler, s_web_context},
         {"/getaprecord", HTTP_GET, ap_record_get_handler, s_web_context},
         {"/getotainfo", HTTP_GET, ota_info_get_handler, s_web_context},
