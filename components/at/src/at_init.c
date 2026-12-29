@@ -147,8 +147,8 @@ __attribute__((weak)) void esp_at_ready_before(void)
 __attribute__((weak)) void esp_at_ready_after(void)
 {
 #ifdef CONFIG_AT_SELF_COMMAND_SUPPORT
-    at_exe_cmd("ATE0\r\n", "OK", 1000);
-    at_exe_cmd("AT+WEBSERVER=1,80,30\r\n", "OK", 1000);
+    at_exe_cmd("ATE0\r\n", "OK", 500);
+    at_exe_cmd("AT+WEBSERVER=1,80,30\r\n", "OK", 500);
 #endif
 }
 

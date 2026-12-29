@@ -1369,32 +1369,38 @@ static esp_err_t config_network_post_handler(httpd_req_t *req)
             ESP_LOGE(TAG, "recv post data error");
             return ESP_FAIL;
         }
+    char is_static[2] = {0};
     char ip[16] = {0};
     char gateway[16] = {0};
     char subnet[16] = {0};
+    httpd_query_key_value(buf, "is_static", is_static, sizeof(is_static));
     httpd_query_key_value(buf, "ip", ip, sizeof(ip));
     httpd_query_key_value(buf, "gateway", gateway, sizeof(gateway));
     httpd_query_key_value(buf, "subnet", subnet, sizeof(subnet));
 
     char temp_json_str[ESP_AT_WEB_SCRATCH_BUFSIZE] = {0};
-    if (ip[0] == '\0') {
+    if (strcmp(is_static, "0") == 0) {
+#ifdef CONFIG_AT_SELF_COMMAND_SUPPORT
+        //IP地址配置为动态IP
+        at_exe_cmd("AT+CWDHCP=1,1\r\n", "OK", 500);
+#endif
+        sprintf(temp_json_str, "{\"state\":0}");
+    } else if (ip[0] == '\0') {
         const char *msg = "ip is empty";
         sprintf(temp_json_str, "{\"state\":1,\"msg\":\"%s\"}", msg);
-        ESP_LOGE(TAG, "%s", msg);
     } else if (gateway[0] == '\0') {
         const char *msg = "gateway is empty";
         sprintf(temp_json_str, "{\"state\":1,\"msg\":\"%s\"}", msg);
-        ESP_LOGE(TAG, "%s", msg);
     } else if (subnet[0] == '\0') {
         const char *msg = "subnet is empty";
         sprintf(temp_json_str, "{\"state\":1,\"msg\":\"%s\"}", msg);
-        ESP_LOGE(TAG, "%s", msg);
     } else {
+#ifdef CONFIG_AT_SELF_COMMAND_SUPPORT
         char static_ip_addr_request[128] = {0};
+        //IP地址配置为静态IP
         sprintf(static_ip_addr_request, "AT+CIPSTA=\"%s\",\"%s\",\"%s\"\r\n", ip, gateway, subnet);
-        at_exe_cmd(static_ip_addr_request, "OK",1000);
-        ESP_LOGE(TAG, "%s", static_ip_addr_request);
-
+        at_exe_cmd(static_ip_addr_request, "OK", 500);
+#endif
         sprintf(temp_json_str, "{\"state\":0}");
     }
 
